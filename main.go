@@ -79,7 +79,7 @@ func main() {
 				os.Exit(0)
 			}
 			call(`git`, `commit`, `--amend`, `-a`, `-m`, tree[`<message>`].(string))
-			fmt.Println(`Cooldown after 5s unsafe operation...`)
+			fmt.Println(`Cooldown 5s after unsafe operation...`)
 			time.Sleep(5 * time.Second)
 			os.Exit(0)
 		}
