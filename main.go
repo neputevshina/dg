@@ -28,7 +28,7 @@ func call(p ...string) error {
 }
 
 // TODO See https://github.com/docopt/docopt/blob/master/examples/git/git.py
-const usage = `dg: a dilletante's git
+const usage = `dg: a dilettante's git
 github.com/neputevshina/dg
 
 Usage: 
