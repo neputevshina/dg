@@ -28,13 +28,13 @@ func call(p ...string) error {
 }
 
 // TODO See https://github.com/docopt/docopt/blob/master/examples/git/git.py
-const usage = `gi: a dilletante's git
-github.com/neputevshina/gi
+const usage = `dg: a dilletante's git
+github.com/neputevshina/dg
 
 Usage: 
-	gi clone <url>
-	gi commit <message> [--amend <timestamp>]
-	gi add <filename>...
+	dg clone <url>
+	dg commit <message> [--amend <timestamp>]
+	dg add <filename>...
 
 Options:
 	-h, --help	Show this message.
@@ -63,15 +63,15 @@ func main() {
 			i, err := strconv.Atoi(tree[`<timestamp>`].(string))
 			if err != nil {
 				fmt.Fprintln(os.Stderr, `
-gi: Timestamp for --amend is not an integer.
+dg: Timestamp for --amend is not an integer.
 
-Please see gi -h to get usage information.`[1:])
+Please see dg -h to get usage information.`[1:])
 				os.Exit(1)
 			}
 			j := time.Now().Unix()
 			if abs(int64(i)-j) > 5 {
 				fmt.Fprintln(os.Stderr, `
-gi: Denied “git commit --amend” to preserve idempotence.
+dg: Denied “git commit --amend” to preserve idempotence.
 
 The difference between current timestamp and argument of 
 --amend can't be more than 5 seconds.
@@ -79,7 +79,7 @@ The difference between current timestamp and argument of
 You probably should setup a hot key to insert it for you.
 
 NEVER use --amend with $(date +%s), it destroys the point 
-of using “gi”.`[1:])
+of using “dg”.`[1:])
 				os.Exit(0)
 			}
 			call(`git`, `commit`, `--amend`, `-a`, `-m`, tree[`<message>`].(string))
