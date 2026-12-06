@@ -1,4 +1,4 @@
-module github.com/neputevshina/gi
+module github.com/neputevshina/dg
 
 go 1.27.2
 

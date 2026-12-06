@@ -62,20 +62,24 @@ func main() {
 		if tree[`--amend`].(bool) {
 			i, err := strconv.Atoi(tree[`<timestamp>`].(string))
 			if err != nil {
-				fmt.Fprintln(os.Stderr, `gi: Timestamp for --amend is not integer.`)
-				fmt.Fprintln(os.Stderr)
-				fmt.Fprintln(os.Stderr, `Please see gi -h to get usage information.`)
+				fmt.Fprintln(os.Stderr, `
+gi: Timestamp for --amend is not an integer.
+
+Please see gi -h to get usage information.`[1:])
 				os.Exit(1)
 			}
 			j := time.Now().Unix()
 			if abs(int64(i)-j) > 5 {
-				fmt.Fprintln(os.Stderr, `gi: Denied “git commit --amend” to preserve idempotence.`)
-				fmt.Fprintln(os.Stderr)
-				fmt.Fprintln(os.Stderr, "The difference between current timestamp and argument of "+
-					"--amend can't be more than 5 seconds.")
-				fmt.Fprintln(os.Stderr, "You probably should setup a hot key to insert it for you.")
-				fmt.Fprintln(os.Stderr)
-				fmt.Fprintln(os.Stderr, "NEVER use --amend with $(date +%s), it destroys the point of using “gi”.")
+				fmt.Fprintln(os.Stderr, `
+gi: Denied “git commit --amend” to preserve idempotence.
+
+The difference between current timestamp and argument of 
+--amend can't be more than 5 seconds.
+
+You probably should setup a hot key to insert it for you.
+
+NEVER use --amend with $(date +%s), it destroys the point 
+of using “gi”.`[1:])
 				os.Exit(0)
 			}
 			call(`git`, `commit`, `--amend`, `-a`, `-m`, tree[`<message>`].(string))
