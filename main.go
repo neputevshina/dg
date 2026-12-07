@@ -4,9 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"strconv"
 	"strings"
-	"time"
 
 	"github.com/docopt/docopt.go"
 	"golang.org/x/exp/constraints"
@@ -29,66 +27,78 @@ func call(p ...string) error {
 
 // TODO See https://github.com/docopt/docopt/blob/master/examples/git/git.py
 const usage = `dg: a dilettante's git
+© 2026 neputevshina
 github.com/neputevshina/dg
 
 Usage: 
-	dg clone <url>
-	dg commit <message> [--amend <timestamp>]
-	dg add <filename>...
+	dg <command> [<args>...]
 
-Options:
-	-h, --help	Show this message.
+Commands dg is overlaying are:
+	clone 		Clone a repository resolving all submodules.
+	commit		Commit changes.
+	track		Track new files in the repository.
+	diff		Show the differences between commits.
+	help		Show this message or a help for a specific subcommand.
+
+Commands dg is removing are:
+	difftool → diff
+	add → track
+
+Every other command dg doesn't know about is bypaseed to git.
 `
 
-func nonusage() {
+var registry = map[string]Command{
+	`commit`: &CommandCommit{},
+}
+
+func nonusage(usage string) {
 	fmt.Fprintln(os.Stderr, usage)
 	os.Exit(1)
 }
 
+type CommandEtc struct {
+}
+
+type Command interface {
+	Usage() string
+	Run(tree docopt.Opts, _ CommandEtc)
+}
+
 func main() {
-	docopt.DefaultParser = &docopt.Parser{
-		HelpHandler: func(err error, _ string) {
-			if err != nil {
-				nonusage()
-			} else {
-				fmt.Println(usage)
-				os.Exit(0)
-			}
-		},
-	}
-	tree, _ := docopt.ParseDoc(usage)
-	switch {
-	case tree[`commit`].(bool):
-		if tree[`--amend`].(bool) {
-			i, err := strconv.Atoi(tree[`<timestamp>`].(string))
-			if err != nil {
-				fmt.Fprintln(os.Stderr, `
-dg: Timestamp for --amend is not an integer.
-
-Please see dg -h to get usage information.`[1:])
-				os.Exit(1)
-			}
-			j := time.Now().Unix()
-			if abs(int64(i)-j) > 5 {
-				fmt.Fprintln(os.Stderr, `
-dg: Denied “git commit --amend” to preserve idempotence.
-
-The difference between current timestamp and argument of 
---amend can't be more than 5 seconds.
-
-You probably should setup a hot key to insert it for you.
-
-NEVER use --amend with $(date +%s), it destroys the point 
-of using “dg”.`[1:])
-				os.Exit(0)
-			}
-			call(`git`, `commit`, `--amend`, `-a`, `-m`, tree[`<message>`].(string))
-			fmt.Println(`Cooldown 5s after unsafe operation...`)
-			time.Sleep(5 * time.Second)
-			os.Exit(0)
+	par := func(usage string) *docopt.Parser {
+		return &docopt.Parser{
+			HelpHandler: func(err error, _ string) {
+				if err != nil {
+					nonusage(usage)
+				} else {
+					fmt.Println(usage)
+					os.Exit(0)
+				}
+			},
 		}
-		call(`git`, `commit`, `-a`, `-m`, tree[`<message>`].(string))
 	}
+
+	// Bodges because docopt itself can't do that.
+	argsplit := -1
+	for i, s := range os.Args {
+		if _, ok := registry[s]; ok {
+			argsplit = i
+			break
+		}
+	}
+
+	if argsplit < 0 {
+		nonusage(usage)
+	}
+	tree, _ := par(usage).ParseArgs(usage, os.Args[1:argsplit+1], "")
+	cmd := tree[`<command>`].(string)
+	s, ok := registry[cmd]
+	if !ok {
+		nonusage(usage)
+	}
+	u := s.Usage()
+	tree, _ = par(u).ParseArgs(u, os.Args[argsplit:], "")
+	s.Run(tree, CommandEtc{})
 }
 
 func abs[T constraints.Signed | constraints.Float](a T) T {
